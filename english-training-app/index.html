@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050816">
+  <title>Star English Trainer</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <span class="moon"></span>
+    <span class="star star-a"></span>
+    <span class="star star-b"></span>
+    <span class="star star-c"></span>
+    <span class="star star-d"></span>
+  </div>
+
+  <header class="app-header">
+    <p class="eyebrow">English Training</p>
+    <h1>Star English Trainer</h1>
+    <p class="lead">日本語を見て、英語で言えるまで小さく反復するための学習アプリです。</p>
+  </header>
+
+  <main class="app-shell">
+    <nav class="tabs" aria-label="画面切り替え">
+      <button class="tab-button is-active" type="button" data-tab="add">追加</button>
+      <button class="tab-button" type="button" data-tab="test">テスト</button>
+      <button class="tab-button" type="button" data-tab="history">履歴</button>
+      <button class="tab-button" type="button" data-tab="data">データ</button>
+    </nav>
+
+    <section class="panel is-active" id="tab-add">
+      <h2>例文追加</h2>
+
+      <form id="partForm" class="stack">
+        <label>
+          Level
+          <select id="partLevel">
+            <option value="1">Level 1</option>
+            <option value="2">Level 2</option>
+            <option value="3">Level 3</option>
+          </select>
+        </label>
+        <label>
+          新しいPart名
+          <input id="partName" type="text" placeholder="例: Unit 1 / 時制 / 会話表現">
+        </label>
+        <button class="primary-button" type="submit">Partを追加</button>
+      </form>
+
+      <form id="questionForm" class="stack divider">
+        <label>
+          Level
+          <select id="questionLevel">
+            <option value="1">Level 1</option>
+            <option value="2">Level 2</option>
+            <option value="3">Level 3</option>
+          </select>
+        </label>
+        <label>
+          Part
+          <select id="questionPart"></select>
+        </label>
+        <label>
+          日本語文
+          <textarea id="japaneseText" rows="3" placeholder="例文は自分で入力してください"></textarea>
+        </label>
+        <label>
+          英文
+          <textarea id="englishText" rows="3" placeholder="答えになる英文を入力してください"></textarea>
+        </label>
+        <button class="primary-button" type="submit">問題を追加</button>
+      </form>
+
+      <p id="addMessage" class="message" role="status"></p>
+    </section>
+
+    <section class="panel" id="tab-test">
+      <h2>テスト開始</h2>
+
+      <div class="stack">
+        <label>
+          出題範囲
+          <select id="rangeMode">
+            <option value="level">Levelで選ぶ</option>
+            <option value="part">Partで選ぶ</option>
+          </select>
+        </label>
+
+        <div id="levelChoices" class="choice-grid"></div>
+        <div id="partChoices" class="choice-list is-hidden"></div>
+
+        <div class="segmented" aria-label="出題順">
+          <label><input type="radio" name="orderMode" value="normal" checked>順番通り</label>
+          <label><input type="radio" name="orderMode" value="random">ランダム</label>
+        </div>
+
+        <div class="segmented" aria-label="出題対象">
+          <label><input type="radio" name="mistakeMode" value="all" checked>全問</label>
+          <label><input type="radio" name="mistakeMode" value="mistakes">間違えた問題だけ</label>
+        </div>
+
+        <div id="mistakeTypeBox" class="segmented is-hidden" aria-label="間違い条件">
+          <label><input type="radio" name="mistakeType" value="bad" checked>✕のみ</label>
+          <label><input type="radio" name="mistakeType" value="weak">✕と△のみ</label>
+        </div>
+
+        <button id="startTestButton" class="primary-button" type="button">テスト開始</button>
+      </div>
+
+      <article id="quizBox" class="quiz-box is-hidden">
+        <div class="quiz-meta">
+          <span id="quizCount">0 / 0</span>
+          <span id="quizLevelPart"></span>
+        </div>
+        <p class="quiz-label">日本語</p>
+        <p id="quizJapanese" class="quiz-text"></p>
+        <button id="showAnswerButton" class="ghost-button" type="button">英文を表示</button>
+        <div id="answerBox" class="answer-box is-hidden">
+          <p class="quiz-label">英文</p>
+          <p id="quizEnglish" class="quiz-text english"></p>
+          <div class="result-buttons">
+            <button class="result ok" type="button" data-result="ok">〇<br><span>すぐ言えた</span></button>
+            <button class="result think" type="button" data-result="think">△<br><span>考えたら言えた</span></button>
+            <button class="result bad" type="button" data-result="bad">✕<br><span>言えなかった</span></button>
+          </div>
+        </div>
+      </article>
+
+      <p id="testMessage" class="message" role="status"></p>
+    </section>
+
+    <section class="panel" id="tab-history">
+      <h2>正解率・履歴</h2>
+      <div id="summaryCards" class="summary-grid"></div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <section class="panel" id="tab-data">
+      <h2>データ管理</h2>
+      <div class="stack">
+        <button id="exportButton" class="primary-button" type="button">データをエクスポート</button>
+        <label>
+          インポート
+          <textarea id="importText" rows="8" placeholder="エクスポートしたJSONをここに貼り付け"></textarea>
+        </label>
+        <button id="importButton" class="primary-button" type="button">データをインポート</button>
+        <button id="clearButton" class="danger-button" type="button">すべての学習データを削除</button>
+      </div>
+      <p id="dataMessage" class="message" role="status"></p>
+    </section>
+  </main>
+
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

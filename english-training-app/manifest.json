@@ -1,0 +1,9 @@
+{
+  "name": "Star English Trainer",
+  "short_name": "English Trainer",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#050816",
+  "theme_color": "#050816",
+  "description": "日本語の例文を英語に直す練習を、ブラウザ内保存だけで行う小さな学習アプリです。"
+}

@@ -2,7 +2,7 @@
 // 一度開いたあと、基本ファイルをブラウザに覚えさせるための簡単な設定です。
 // なくてもアプリは動きますが、スマホで使う時に少し便利になります。
 
-const CACHE_NAME = "star-english-trainer-v1";
+const CACHE_NAME = "star-english-trainer-v2";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -15,6 +15,18 @@ const APP_FILES = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_FILES))
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => {
+      return Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      );
+    })
   );
 });
 

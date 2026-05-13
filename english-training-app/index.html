@@ -75,39 +75,53 @@
       </form>
 
       <p id="addMessage" class="message" role="status"></p>
+
+      <section class="manager-section divider" aria-labelledby="partManagerTitle">
+        <h3 id="partManagerTitle">Part管理</h3>
+        <div id="partList" class="manager-list"></div>
+      </section>
+
+      <section class="manager-section divider" aria-labelledby="questionManagerTitle">
+        <h3 id="questionManagerTitle">問題管理</h3>
+        <div id="questionList" class="manager-list"></div>
+      </section>
     </section>
 
     <section class="panel" id="tab-test">
-      <h2>テスト開始</h2>
+      <div id="testSetup" class="test-setup">
+        <h2>テスト開始</h2>
 
-      <div class="stack">
-        <label>
-          出題範囲
-          <select id="rangeMode">
-            <option value="level">Levelで選ぶ</option>
-            <option value="part">Partで選ぶ</option>
-          </select>
-        </label>
-
-        <div id="levelChoices" class="choice-grid"></div>
-        <div id="partChoices" class="choice-list is-hidden"></div>
-
-        <div class="segmented" aria-label="出題順">
-          <label><input type="radio" name="orderMode" value="normal" checked>順番通り</label>
-          <label><input type="radio" name="orderMode" value="random">ランダム</label>
+        <div class="setting-group">
+          <h3>出題範囲</h3>
+          <label>
+            選び方
+            <select id="rangeMode">
+              <option value="level">Level選択</option>
+              <option value="part">Part選択</option>
+            </select>
+          </label>
+          <div id="levelChoices" class="choice-list"></div>
+          <div id="partChoices" class="choice-list is-hidden"></div>
         </div>
 
-        <div class="segmented" aria-label="出題対象">
-          <label><input type="radio" name="mistakeMode" value="all" checked>全問</label>
-          <label><input type="radio" name="mistakeMode" value="mistakes">間違えた問題だけ</label>
+        <div class="setting-group">
+          <h3>出題順</h3>
+          <div class="option-stack" aria-label="出題順">
+            <label><input type="radio" name="orderMode" value="normal" checked>順番通り</label>
+            <label><input type="radio" name="orderMode" value="random">ランダム</label>
+          </div>
         </div>
 
-        <div id="mistakeTypeBox" class="segmented is-hidden" aria-label="間違い条件">
-          <label><input type="radio" name="mistakeType" value="bad" checked>✕のみ</label>
-          <label><input type="radio" name="mistakeType" value="weak">✕と△のみ</label>
+        <div class="setting-group">
+          <h3>出題対象</h3>
+          <div class="option-stack" aria-label="出題対象">
+            <label><input type="radio" name="answerTarget" value="all" checked>全問</label>
+            <label><input type="radio" name="answerTarget" value="bad">✕のみ</label>
+            <label><input type="radio" name="answerTarget" value="weak">✕と△のみ</label>
+          </div>
         </div>
 
-        <button id="startTestButton" class="primary-button" type="button">テスト開始</button>
+        <button id="startTestButton" class="primary-button start-button" type="button">テスト開始</button>
       </div>
 
       <article id="quizBox" class="quiz-box is-hidden">
@@ -129,11 +143,17 @@
         </div>
       </article>
 
+      <section id="quizFinishedBox" class="finish-box is-hidden">
+        <h2>テスト終了</h2>
+        <p id="finishSummary"></p>
+        <button id="backToSetupButton" class="primary-button" type="button">選択画面に戻る</button>
+      </section>
+
       <p id="testMessage" class="message" role="status"></p>
     </section>
 
     <section class="panel" id="tab-history">
-      <h2>正解率・履歴</h2>
+      <h2>学習ログ</h2>
       <div id="summaryCards" class="summary-grid"></div>
       <div id="historyList" class="history-list"></div>
     </section>

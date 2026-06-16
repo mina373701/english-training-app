@@ -5,6 +5,7 @@ let appData = loadData();
 let quizQuestions = [];
 let currentQuizIndex = 0;
 let currentTestLog = null;
+let bulkImportDraft = [];
 
 const tabs = document.querySelectorAll(".tab-button");
 const panels = document.querySelectorAll(".panel");
@@ -20,6 +21,11 @@ const questionPart = document.getElementById("questionPart");
 const japaneseText = document.getElementById("japaneseText");
 const englishText = document.getElementById("englishText");
 const addMessage = document.getElementById("addMessage");
+const bulkImportText = document.getElementById("bulkImportText");
+const previewBulkButton = document.getElementById("previewBulkButton");
+const clearBulkButton = document.getElementById("clearBulkButton");
+const bulkImportResult = document.getElementById("bulkImportResult");
+const commitBulkButton = document.getElementById("commitBulkButton");
 const partList = document.getElementById("partList");
 const questionList = document.getElementById("questionList");
 
@@ -111,6 +117,8 @@ questionForm.addEventListener("submit", (event) => {
     partId,
     japanese,
     english,
+    pattern: "",
+    tags: [],
     lastResult: "",
     correctCount: 0,
     totalCount: 0,
@@ -125,6 +133,15 @@ questionForm.addEventListener("submit", (event) => {
 
 // Levelを変えたら、そのLevelに属するPartだけを選べるようにします。
 questionLevel.addEventListener("change", renderPartSelect);
+
+previewBulkButton.addEventListener("click", previewBulkImport);
+clearBulkButton.addEventListener("click", () => {
+  bulkImportText.value = "";
+  bulkImportDraft = [];
+  bulkImportResult.innerHTML = "";
+  commitBulkButton.classList.add("is-hidden");
+});
+commitBulkButton.addEventListener("click", commitBulkImport);
 
 // 出題範囲の選び方を切り替えます。
 rangeMode.addEventListener("change", () => {
@@ -173,6 +190,14 @@ questionList.addEventListener("click", (event) => {
 
   if (button.dataset.action === "save-question") {
     updateQuestion(button.dataset.id);
+  }
+
+  if (button.dataset.action === "edit-question") {
+    renderQuestionList(button.dataset.id);
+  }
+
+  if (button.dataset.action === "cancel-question") {
+    renderQuestionList();
   }
 
   if (button.dataset.action === "delete-question") {
@@ -287,6 +312,189 @@ function createCheckbox(name, value, text) {
   return label;
 }
 
+// 貼り付けられた「level|part|japanese|english」形式を確認し、保存前のプレビューを作ります。
+function previewBulkImport() {
+  const result = parseBulkImportText(bulkImportText.value);
+  bulkImportDraft = result.items.filter((item) => !item.isDuplicate);
+  renderBulkImportPreview(result);
+}
+
+function parseBulkImportText(text) {
+  const lines = text.split(/\r?\n/).map((raw, index) => ({
+    lineNumber: index + 1,
+    raw
+  }));
+  const nonEmptyLines = lines.filter((line) => line.raw.trim() !== "");
+  const errors = [];
+  const items = [];
+
+  if (nonEmptyLines.length === 0) {
+    return {
+      errors: [{ lineNumber: 1, message: "インポートするテキストが空です。" }],
+      items
+    };
+  }
+
+  const headerColumns = nonEmptyLines[0].raw.split("|").map((column) => column.trim().toLowerCase());
+  const expectedHeader = ["level", "part", "japanese", "english"];
+
+  if (headerColumns.length !== 4 || expectedHeader.some((name, index) => headerColumns[index] !== name)) {
+    errors.push({
+      lineNumber: nonEmptyLines[0].lineNumber,
+      message: "1行目は level|part|japanese|english にしてください。"
+    });
+  }
+
+  const existingKeys = new Set(appData.questions.map((question) => makeQuestionKey(question.japanese, question.english)));
+  const importedKeys = new Set();
+
+  nonEmptyLines.slice(1).forEach((line) => {
+    const columns = line.raw.split("|").map((column) => column.trim());
+
+    if (columns.length !== 4) {
+      errors.push({
+        lineNumber: line.lineNumber,
+        message: "区切り文字 | で4項目に分けてください。"
+      });
+      return;
+    }
+
+    const [level, part, japanese, english] = columns;
+
+    if (!["1", "2", "3"].includes(level)) {
+      errors.push({
+        lineNumber: line.lineNumber,
+        message: "level は 1、2、3 のどれかにしてください。"
+      });
+      return;
+    }
+
+    if (!part || !japanese || !english) {
+      errors.push({
+        lineNumber: line.lineNumber,
+        message: "level, part, japanese, english はすべて必須です。"
+      });
+      return;
+    }
+
+    const key = makeQuestionKey(japanese, english);
+    const isExistingDuplicate = existingKeys.has(key);
+    const isImportDuplicate = importedKeys.has(key);
+
+    items.push({
+      lineNumber: line.lineNumber,
+      level,
+      part,
+      japanese,
+      english,
+      isDuplicate: isExistingDuplicate || isImportDuplicate,
+      duplicateReason: isExistingDuplicate ? "追加済み" : isImportDuplicate ? "貼り付け内で重複" : ""
+    });
+
+    importedKeys.add(key);
+  });
+
+  if (nonEmptyLines.length === 1 && errors.length === 0) {
+    errors.push({
+      lineNumber: nonEmptyLines[0].lineNumber,
+      message: "ヘッダーの下に問題を1行以上追加してください。"
+    });
+  }
+
+  return { errors, items };
+}
+
+function renderBulkImportPreview(result) {
+  const addCount = result.items.filter((item) => !item.isDuplicate).length;
+  const duplicateCount = result.items.filter((item) => item.isDuplicate).length;
+
+  commitBulkButton.classList.toggle("is-hidden", result.errors.length > 0 || addCount === 0);
+
+  if (result.errors.length > 0) {
+    bulkImportResult.innerHTML =
+      '<div class="bulk-status error">保存できません。エラー行を直してください。</div>' +
+      '<ul class="error-list">' +
+      result.errors.map((error) => '<li>' + error.lineNumber + "行目: " + escapeHtml(error.message) + "</li>").join("") +
+      "</ul>";
+    return;
+  }
+
+  if (result.items.length === 0) {
+    bulkImportResult.innerHTML = '<div class="bulk-status">追加できる問題がありません。</div>';
+    return;
+  }
+
+  bulkImportResult.innerHTML =
+    '<div class="bulk-status">追加予定: <strong>' + addCount + '</strong> 件 / 重複候補: <strong>' + duplicateCount + "</strong> 件</div>" +
+    '<div class="bulk-preview-list">' +
+    result.items.map((item) => renderBulkPreviewItem(item)).join("") +
+    "</div>";
+}
+
+function renderBulkPreviewItem(item) {
+  const duplicateText = item.isDuplicate ? '<span class="duplicate-badge">' + escapeHtml(item.duplicateReason) + "・追加しません</span>" : "";
+
+  return '<article class="bulk-preview-item' + (item.isDuplicate ? " is-duplicate" : "") + '">' +
+    '<div class="manager-meta">' + item.lineNumber + "行目 / Level " + escapeHtml(item.level) + " / " + escapeHtml(item.part) + duplicateText + "</div>" +
+    "<p>" + escapeHtml(item.japanese) + "</p>" +
+    "<p>" + escapeHtml(item.english) + "</p>" +
+    "</article>";
+}
+
+function commitBulkImport() {
+  if (bulkImportDraft.length === 0) {
+    showMessage(addMessage, "追加できる問題がありません。");
+    return;
+  }
+
+  bulkImportDraft.forEach((item) => {
+    const part = findOrCreatePart(item.level, item.part);
+
+    appData.questions.push({
+      id: createId("question"),
+      level: item.level,
+      partId: part.id,
+      japanese: item.japanese,
+      english: item.english,
+      pattern: "",
+      tags: [],
+      lastResult: "",
+      correctCount: 0,
+      totalCount: 0,
+      createdAt: new Date().toISOString()
+    });
+  });
+
+  const addedCount = bulkImportDraft.length;
+  bulkImportDraft = [];
+  bulkImportText.value = "";
+  bulkImportResult.innerHTML = "";
+  commitBulkButton.classList.add("is-hidden");
+  saveAndRefresh();
+  showMessage(addMessage, addedCount + "件の問題を追加しました。");
+}
+
+function findOrCreatePart(level, name) {
+  const existing = appData.parts.find((part) => part.level === level && part.name === name);
+
+  if (existing) {
+    return existing;
+  }
+
+  const created = {
+    id: createId("part"),
+    level,
+    name
+  };
+
+  appData.parts.push(created);
+  return created;
+}
+
+function makeQuestionKey(japanese, english) {
+  return String(japanese).trim() + "\n" + String(english).trim();
+}
+
 // 追加済みPartの管理一覧を表示します。
 function renderPartList() {
   partList.innerHTML = "";
@@ -312,29 +520,85 @@ function renderPartList() {
 }
 
 // 追加済み問題の管理一覧を表示します。
-function renderQuestionList() {
+function renderQuestionList(editingQuestionId = "") {
   questionList.innerHTML = "";
 
-  if (appData.questions.length === 0) {
+  if (appData.questions.length === 0 && appData.parts.length === 0) {
     questionList.innerHTML = '<p class="message">まだ問題がありません。</p>';
     return;
   }
 
-  appData.questions.forEach((question) => {
-    const part = findPart(question.partId);
-    const item = document.createElement("article");
-    item.className = "manager-item";
-    item.innerHTML =
-      '<div class="manager-meta">Level ' + escapeHtml(question.level) + " / " + escapeHtml(part ? part.name : "Partなし") + "</div>" +
+  ["1", "2", "3"].forEach((level) => {
+    const parts = appData.parts.filter((part) => part.level === level);
+    const questionsWithoutPart = appData.questions.filter((question) => question.level === level && !findPart(question.partId));
+
+    if (parts.length === 0 && questionsWithoutPart.length === 0) {
+      return;
+    }
+
+    const levelSection = document.createElement("section");
+    levelSection.className = "level-manager";
+    levelSection.innerHTML = "<h4>Level " + level + "</h4>";
+
+    parts.forEach((part) => {
+      levelSection.appendChild(createPartQuestionDetails(part, editingQuestionId));
+    });
+
+    if (questionsWithoutPart.length > 0) {
+      levelSection.appendChild(createMissingPartDetails(level, questionsWithoutPart, editingQuestionId));
+    }
+
+    questionList.appendChild(levelSection);
+  });
+}
+
+function createPartQuestionDetails(part, editingQuestionId) {
+  const questions = appData.questions.filter((question) => question.partId === part.id);
+  const details = document.createElement("details");
+  details.className = "part-details";
+  details.open = questions.some((question) => question.id === editingQuestionId);
+  details.innerHTML =
+    '<summary><span>' + escapeHtml(part.name) + '</span><span class="count-badge">' + questions.length + "問</span></summary>" +
+    '<div class="part-question-list">' +
+    (questions.length === 0 ? '<p class="message">このPartにはまだ問題がありません。</p>' : questions.map((question) => renderQuestionItem(question, editingQuestionId)).join("")) +
+    "</div>";
+
+  return details;
+}
+
+function createMissingPartDetails(level, questions, editingQuestionId) {
+  const details = document.createElement("details");
+  details.className = "part-details";
+  details.open = questions.some((question) => question.id === editingQuestionId);
+  details.innerHTML =
+    '<summary><span>Partなし</span><span class="count-badge">' + questions.length + "問</span></summary>" +
+    '<div class="part-question-list">' +
+    questions.map((question) => renderQuestionItem(question, editingQuestionId)).join("") +
+    "</div>";
+
+  return details;
+}
+
+function renderQuestionItem(question, editingQuestionId) {
+  if (question.id === editingQuestionId) {
+    return '<article class="question-row is-editing">' +
       '<label>日本語文<textarea rows="3" data-question-ja="' + escapeHtml(question.id) + '">' + escapeHtml(question.japanese) + "</textarea></label>" +
       '<label>英文<textarea rows="3" data-question-en="' + escapeHtml(question.id) + '">' + escapeHtml(question.english) + "</textarea></label>" +
       '<div class="manager-actions">' +
       '<button class="small-button" type="button" data-action="save-question" data-id="' + escapeHtml(question.id) + '">保存</button>' +
-      '<button class="small-button danger" type="button" data-action="delete-question" data-id="' + escapeHtml(question.id) + '">削除</button>' +
-      "</div>";
+      '<button class="small-button" type="button" data-action="cancel-question" data-id="' + escapeHtml(question.id) + '">キャンセル</button>' +
+      "</div>" +
+      "</article>";
+  }
 
-    questionList.appendChild(item);
-  });
+  return '<article class="question-row">' +
+    '<p class="question-ja">' + escapeHtml(question.japanese) + "</p>" +
+    '<p class="question-en">' + escapeHtml(question.english) + "</p>" +
+    '<div class="manager-actions">' +
+    '<button class="small-button" type="button" data-action="edit-question" data-id="' + escapeHtml(question.id) + '">編集</button>' +
+    '<button class="small-button danger" type="button" data-action="delete-question" data-id="' + escapeHtml(question.id) + '">削除</button>' +
+    "</div>" +
+    "</article>";
 }
 
 function updatePart(partId) {

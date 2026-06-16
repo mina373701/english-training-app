@@ -34,6 +34,24 @@
     <section class="panel is-active" id="tab-add">
       <h2>例文追加</h2>
 
+      <section class="bulk-import-section" aria-labelledby="bulkImportTitle">
+        <h3 id="bulkImportTitle">一括インポート</h3>
+        <p class="section-note">ChatGPTなどで整形したテキストを貼り付けて、複数の問題をまとめて追加できます。</p>
+        <label>
+          インポート用テキスト
+          <textarea id="bulkImportText" rows="9" spellcheck="false" placeholder="level|part|japanese|english&#10;1|8 will（意思未来）|私がそれをやります。|I will do it."></textarea>
+        </label>
+        <div class="manager-actions">
+          <button id="previewBulkButton" class="primary-button" type="button">プレビュー</button>
+          <button id="clearBulkButton" class="small-button" type="button">入力を消す</button>
+        </div>
+        <div id="bulkImportResult" class="bulk-result" aria-live="polite"></div>
+        <button id="commitBulkButton" class="primary-button is-hidden" type="button">この内容で追加</button>
+      </section>
+
+      <details class="secondary-details divider">
+        <summary>1件ずつ追加する</summary>
+
       <form id="partForm" class="stack">
         <label>
           Level
@@ -73,6 +91,8 @@
         </label>
         <button class="primary-button" type="submit">問題を追加</button>
       </form>
+
+      </details>
 
       <p id="addMessage" class="message" role="status"></p>
 
@@ -160,6 +180,9 @@
 
     <section class="panel" id="tab-data">
       <h2>データ管理</h2>
+      <p class="section-note">JSONエクスポート/インポートは、アプリ内の全データをバックアップ・復元するための機能です。例文をまとめて追加したい場合は、追加画面の一括インポートを使ってください。</p>
+      <details class="secondary-details">
+        <summary>バックアップ / 詳細設定</summary>
       <div class="stack">
         <button id="exportButton" class="primary-button" type="button">データをエクスポート</button>
         <label>
@@ -169,6 +192,7 @@
         <button id="importButton" class="primary-button" type="button">データをインポート</button>
         <button id="clearButton" class="danger-button" type="button">すべての学習データを削除</button>
       </div>
+      </details>
       <p id="dataMessage" class="message" role="status"></p>
     </section>
   </main>

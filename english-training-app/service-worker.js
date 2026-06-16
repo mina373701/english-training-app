@@ -2,7 +2,7 @@
 // 一度開いたあと、基本ファイルをブラウザに覚えさせるための簡単な設定です。
 // なくてもアプリは動きますが、スマホで使う時に少し便利になります。
 
-const CACHE_NAME = "star-english-trainer-v2";
+const CACHE_NAME = "star-english-trainer-v3";
 const APP_FILES = [
   "./",
   "./index.html",

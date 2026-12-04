@@ -190,6 +190,49 @@
           <textarea id="importText" rows="8" placeholder="エクスポートしたJSONをここに貼り付け"></textarea>
         </label>
         <button id="importButton" class="primary-button" type="button">データをインポート</button>
+        
+<button class="primary-button" type="button"
+        id="rescueButton">
+  JSONファイルを保存・共有（救出用）
+</button>
+
+<script>
+document.getElementById("rescueButton")
+.addEventListener("click", async () => {
+  const raw = localStorage.getItem("starEnglishTrainerData");
+
+  if (!raw) {
+    alert("保存データが見つかりません");
+    return;
+  }
+
+  const file = new File(
+    [raw],
+    "english-backup.json",
+    { type: "application/json" }
+  );
+
+  if (navigator.canShare &&
+      navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
+  }
+
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+});
+</script>
+
         <button id="clearButton" class="danger-button" type="button">すべての学習データを削除</button>
       </div>
       </details>
